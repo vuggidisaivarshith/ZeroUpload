@@ -39,7 +39,7 @@ export const OFFLINE_ENGINE_BUNDLES: Array<{
     description: "Required for PDF viewing, thumbnails, text extraction, and PDF-to-image tools.",
     urls: [
       "/workers/pdf.worker.min.mjs",
-      "/standard_fonts/FoxitSans.pfb",
+      "/standard_fonts/LiberationSans-Regular.ttf",
       "/standard_fonts/FoxitSerif.pfb",
       "/standard_fonts/FoxitFixed.pfb",
     ],
@@ -50,10 +50,15 @@ export const OFFLINE_ENGINE_BUNDLES: Array<{
     description: "Worker and WASM runtime required for offline OCR alongside cached language packs.",
     urls: [
       "/ocr/worker.min.js",
+      "/ocr/core/tesseract-core-relaxedsimd-lstm.wasm.js",
+      "/ocr/core/tesseract-core-relaxedsimd-lstm.wasm",
+      "/ocr/core/tesseract-core-relaxedsimd-lstm.js",
       "/ocr/core/tesseract-core-simd-lstm.wasm.js",
       "/ocr/core/tesseract-core-simd-lstm.wasm",
+      "/ocr/core/tesseract-core-simd-lstm.js",
       "/ocr/core/tesseract-core-lstm.wasm.js",
       "/ocr/core/tesseract-core-lstm.wasm",
+      "/ocr/core/tesseract-core-lstm.js",
     ],
   },
   {
@@ -229,6 +234,27 @@ export async function deleteCachedOcrLanguage(code: string): Promise<void> {
     req.onsuccess = () => resolve();
     req.onerror = () => reject(req.error);
   });
+  if (typeof indexedDB !== "undefined") {
+    await new Promise<void>((resolve) => {
+      const req = indexedDB.open("keyval-store", 1);
+      req.onsuccess = () => {
+        try {
+          const kvDb = req.result;
+          if (!kvDb.objectStoreNames.contains("keyval")) {
+            resolve();
+            return;
+          }
+          const tx = kvDb.transaction("keyval", "readwrite");
+          tx.objectStore("keyval").delete(`./${code}.traineddata`);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      };
+      req.onerror = () => resolve();
+    });
+  }
 }
 
 export async function cacheEngineBundle(urls: string[]): Promise<number> {
@@ -239,10 +265,11 @@ export async function cacheEngineBundle(urls: string[]): Promise<number> {
   let cachedCount = 0;
   for (const url of urls) {
     const resp = await fetch(url);
-    if (resp.ok) {
-      await cache.put(url, resp);
-      cachedCount++;
+    if (!resp.ok) {
+      throw new Error(`Failed to cache offline asset "${url}" (HTTP ${resp.status}).`);
     }
+    await cache.put(url, resp);
+    cachedCount++;
   }
   return cachedCount;
 }

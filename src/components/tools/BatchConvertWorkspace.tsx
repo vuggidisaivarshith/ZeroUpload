@@ -47,10 +47,13 @@ export function BatchConvertWorkspace({ tool }: { tool: ToolDefinition }) {
     signal: AbortSignal
   ): Promise<BatchItemState> => {
     try {
+      const ext = item.file.name.split(".").pop()?.toLowerCase() ?? "";
+      const targetEngine =
+        operation === "jpg-to-pdf" && ext === "png" ? "png-to-pdf" : operation;
       const res = await runEnginePipeline(
-        operation,
+        targetEngine,
         [item.file],
-        operation === "compress-pdf" ? { level: "recommended" } : {},
+        targetEngine === "compress-pdf" ? { level: "recommended" } : {},
         (p) => {
           setItems((prev) =>
             prev.map((it) =>

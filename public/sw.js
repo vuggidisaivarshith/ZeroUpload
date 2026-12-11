@@ -60,9 +60,13 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(async () => {
-          const packCached = await caches.match(request, { cacheName: PACK_CACHE });
+          const packCached =
+            (await caches.match(request, { cacheName: PACK_CACHE })) ||
+            (await caches.match(request, { cacheName: PACK_CACHE, ignoreSearch: true }));
           if (packCached) return packCached;
-          const shellCached = await caches.match(request);
+          const shellCached =
+            (await caches.match(request)) ||
+            (await caches.match(request, { ignoreSearch: true }));
           if (shellCached) return shellCached;
           return (await caches.match("/offline")) || Response.error();
         })
@@ -71,23 +75,23 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => {
+    (async () => {
+      const cached = await caches.match(request);
       if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (
-          response.ok &&
-          (url.pathname.startsWith("/_next/") ||
-            url.pathname.startsWith("/workers/") ||
-            url.pathname.startsWith("/wasm/") ||
-            url.pathname.startsWith("/ocr/") ||
-            url.pathname.startsWith("/standard_fonts/") ||
-            url.pathname.startsWith("/icons/"))
-        ) {
-          const copy = response.clone();
-          caches.open(CACHE_VERSION).then((c) => c.put(request, copy));
-        }
-        return response;
-      });
-    })
+      const response = await fetch(request);
+      if (
+        response.ok &&
+        (url.pathname.startsWith("/_next/") ||
+          url.pathname.startsWith("/workers/") ||
+          url.pathname.startsWith("/wasm/") ||
+          url.pathname.startsWith("/ocr/") ||
+          url.pathname.startsWith("/standard_fonts/") ||
+          url.pathname.startsWith("/icons/"))
+      ) {
+        const cache = await caches.open(CACHE_VERSION);
+        await cache.put(request, response.clone());
+      }
+      return response;
+    })()
   );
 });

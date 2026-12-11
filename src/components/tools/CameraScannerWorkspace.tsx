@@ -42,6 +42,41 @@ export function CameraScannerWorkspace({ tool }: { tool: ToolDefinition }) {
     };
   }, []);
 
+  const normalizeImageToJpeg = async (
+    file: File,
+    applyGrayscale: boolean
+  ): Promise<File> => {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () =>
+          reject(new Error(`Could not decode image "${file.name}".`));
+        el.src = url;
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, img.naturalWidth || 1280);
+      canvas.height = Math.max(1, img.naturalHeight || 960);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas 2D context unavailable.");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (applyGrayscale) {
+        ctx.filter = "grayscale(100%) contrast(135%) brightness(105%)";
+      }
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), "image/jpeg", 0.9)
+      );
+      if (!blob) throw new Error("JPEG encoding failed.");
+      const baseName = file.name.replace(/\.[^.]+$/, "") || "scan";
+      return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+
   const startCamera = async () => {
     setCameraError(null);
     try {
@@ -101,11 +136,15 @@ export function CameraScannerWorkspace({ tool }: { tool: ToolDefinition }) {
     if (captures.length === 0) return;
     ensureEnginesRegistered();
     setRunning(true);
+    setCameraError(null);
     setResult(null);
     try {
+      const normalizedFiles = await Promise.all(
+        captures.map((c) => normalizeImageToJpeg(c.file, enhanceGrayscale))
+      );
       const res = await runEnginePipeline(
         "jpg-to-pdf",
-        captures.map((c) => c.file),
+        normalizedFiles,
         { paperSize: "A4", orientation: "auto", marginPt: 18 },
         (p) => setProgress(p),
         new AbortController().signal

@@ -1769,7 +1769,7 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     maxFileSizeMB: 150,
     allowMultiple: false,
     browserCompatibility: "All modern browsers with WebAssembly",
-    offlineCompatible: true,
+    offlineCompatible: false,
     offlineNote:
       "Works offline once the selected Tesseract language pack is cached in the Offline Resource Manager.",
     engineDependencies: ["tesseract.js", "pdfjs-dist", "@cantoo/pdf-lib"],
@@ -1805,7 +1805,7 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     maxFileSizeMB: 100,
     allowMultiple: true,
     browserCompatibility: "All modern browsers with WebAssembly",
-    offlineCompatible: true,
+    offlineCompatible: false,
     offlineNote: "Requires cached language pack for offline execution.",
     engineDependencies: ["tesseract.js", "utif"],
     status: "supported-with-limitations",
@@ -2229,7 +2229,7 @@ export const TOOLS_REGISTRY: ToolDefinition[] = [
     maxFileSizeMB: 50,
     allowMultiple: false,
     browserCompatibility: "Requires browser on-device Translator API when available",
-    offlineCompatible: true,
+    offlineCompatible: false,
     engineDependencies: ["pdfjs-dist"],
     status: "supported-with-limitations",
     limitations: [

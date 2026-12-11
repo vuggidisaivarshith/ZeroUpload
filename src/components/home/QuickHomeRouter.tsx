@@ -19,12 +19,28 @@ export function QuickHomeRouter() {
       router.push("/jpg-to-pdf");
     } else if (ext === "png") {
       router.push("/png-to-pdf");
+    } else if (ext === "svg") {
+      router.push("/svg-to-pdf");
+    } else if (ext === "tif" || ext === "tiff") {
+      router.push("/tiff-to-pdf");
+    } else if (ext === "webp") {
+      router.push("/image-to-text");
     } else if (ext === "docx") {
       router.push("/word-to-pdf");
     } else if (ext === "xlsx") {
       router.push("/excel-to-pdf");
     } else if (ext === "pptx") {
       router.push("/ppt-to-pdf");
+    } else if (ext === "txt" || ext === "md") {
+      router.push("/txt-to-pdf");
+    } else if (ext === "csv") {
+      router.push("/csv-to-pdf");
+    } else if (ext === "html" || ext === "htm") {
+      router.push("/html-to-pdf");
+    } else if (ext === "rtf") {
+      router.push("/rtf-to-pdf");
+    } else if (ext === "epub") {
+      router.push("/epub-to-pdf");
     } else {
       router.push("/tools");
     }
@@ -75,7 +91,7 @@ export function QuickHomeRouter() {
         <input
           type="file"
           className="sr-only"
-          accept=".pdf,.docx,.xlsx,.pptx,.jpg,.jpeg,.png"
+          accept=".pdf,.docx,.xlsx,.pptx,.jpg,.jpeg,.png,.svg,.tif,.tiff,.txt,.md,.csv,.html,.htm,.rtf,.epub,.webp"
           onChange={(e) => handleQuickPick(e.target.files?.[0])}
         />
       </label>

@@ -21,12 +21,15 @@ async function loadTesseractWorker(languages: string[]) {
     await downloadAndCacheOcrLanguage(code);
   }
 
+  const isOffline =
+    typeof navigator !== "undefined" && navigator.onLine === false;
+
   const worker = await createWorker(languages.join("+"), 1, {
     workerPath: "/ocr/worker.min.js",
     corePath: "/ocr/core",
-    langPath: "https://tessdata.projectnaptha.com/4.0.0",
+    langPath: isOffline ? "/ocr" : "https://tessdata.projectnaptha.com/4.0.0",
     workerBlobURL: false,
-    cacheMethod: "write",
+    cacheMethod: isOffline ? "readOnly" : "write",
     errorHandler: (err) => {
       throw new Error(typeof err === "string" ? err : "Tesseract OCR worker error.");
     },

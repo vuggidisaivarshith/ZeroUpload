@@ -37,9 +37,19 @@ const CORE_OFFLINE_ROUTES = [
   "/jpg-to-pdf",
   "/pdf-to-jpg",
   "/pdf-to-png",
+  "/pdf-to-txt",
+  "/pdf-to-word",
+  "/word-to-pdf",
+  "/txt-to-pdf",
   "/ocr-pdf",
+  "/image-to-text",
+  "/extract-text",
   "/protect-pdf",
+  "/unlock-pdf",
+  "/remove-metadata",
+  "/redact-pdf",
   "/edit-pdf",
+  "/summarize-pdf",
 ];
 
 export function OfflineResourceManagerClient() {
@@ -119,11 +129,41 @@ export function OfflineResourceManagerClient() {
       let cached = 0;
       if (typeof caches !== "undefined") {
         const cache = await caches.open(PACK_CACHE_NAME);
+        const seenAssets = new Set<string>();
+
+        const cacheStaticAsset = async (assetUrl: string): Promise<string | null> => {
+          if (seenAssets.has(assetUrl)) return null;
+          seenAssets.add(assetUrl);
+          const existing = await caches.match(assetUrl);
+          if (existing) {
+            return assetUrl.endsWith(".js") ? await existing.text() : null;
+          }
+          const resp = await fetch(assetUrl);
+          if (!resp.ok) return null;
+          await cache.put(assetUrl, resp.clone());
+          cached++;
+          return assetUrl.endsWith(".js") ? await resp.text() : null;
+        };
+
         for (const route of CORE_OFFLINE_ROUTES) {
           const resp = await fetch(route);
           if (resp.ok) {
+            const html = await resp.clone().text();
             await cache.put(route, resp);
             cached++;
+
+            const staticMatches =
+              html.match(/\/_next\/static\/[^"'\s<>\\]+/g) ?? [];
+            for (const assetUrl of staticMatches) {
+              const jsText = await cacheStaticAsset(assetUrl);
+              if (jsText && jsText.includes("static/chunks/")) {
+                const dynMatches =
+                  jsText.match(/static\/chunks\/[a-zA-Z0-9_.-]+\.js/g) ?? [];
+                for (const rel of dynMatches) {
+                  await cacheStaticAsset(`/_next/${rel}`);
+                }
+              }
+            }
           }
         }
       }

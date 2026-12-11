@@ -6,5 +6,10 @@ import { ToolDirectoryClient } from "./ToolDirectoryClient";
 export function ToolsPageClientWrapper() {
   const params = useSearchParams();
   const initialCategory = params.get("category") || "all";
-  return <ToolDirectoryClient initialCategory={initialCategory} />;
+  return (
+    <ToolDirectoryClient
+      key={initialCategory}
+      initialCategory={initialCategory}
+    />
+  );
 }

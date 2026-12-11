@@ -738,11 +738,13 @@ export function InteractivePdfEditor({ tool }: { tool: ToolDefinition }) {
                 const ctx = c?.getContext("2d");
                 if (!c || !ctx) return;
                 const r = c.getBoundingClientRect();
+                const scaleX = r.width > 0 ? c.width / r.width : 1;
+                const scaleY = r.height > 0 ? c.height / r.height : 1;
                 sigDrawingRef.current = true;
                 ctx.beginPath();
                 ctx.lineWidth = 2.5;
                 ctx.strokeStyle = "#0f172a";
-                ctx.moveTo(e.clientX - r.left, e.clientY - r.top);
+                ctx.moveTo((e.clientX - r.left) * scaleX, (e.clientY - r.top) * scaleY);
               }}
               onPointerMove={(e) => {
                 if (!sigDrawingRef.current) return;
@@ -750,7 +752,9 @@ export function InteractivePdfEditor({ tool }: { tool: ToolDefinition }) {
                 const ctx = c?.getContext("2d");
                 if (!c || !ctx) return;
                 const r = c.getBoundingClientRect();
-                ctx.lineTo(e.clientX - r.left, e.clientY - r.top);
+                const scaleX = r.width > 0 ? c.width / r.width : 1;
+                const scaleY = r.height > 0 ? c.height / r.height : 1;
+                ctx.lineTo((e.clientX - r.left) * scaleX, (e.clientY - r.top) * scaleY);
                 ctx.stroke();
               }}
               onPointerUp={() => {
