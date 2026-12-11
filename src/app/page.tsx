@@ -59,7 +59,7 @@ export default function HomePage() {
       <JsonLd data={orgJsonLd} />
 
       {/* Hero Section */}
-      <section className="border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <section className="border-b border-slate-200 bg-gradient-to-b from-red-50/40 via-white to-white px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div className="mx-auto max-w-5xl text-center">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-900">
             <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
