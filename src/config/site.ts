@@ -21,14 +21,14 @@ export interface SiteConfig {
 }
 
 const rawSiteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://example.com";
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
 const normalizedSiteUrl = rawSiteUrl.replace(/\/+$/, "");
 
-let parsedDomain = "example.com";
+let parsedDomain = "localhost:3000";
 try {
   parsedDomain = new URL(normalizedSiteUrl).host;
 } catch {
-  parsedDomain = "example.com";
+  parsedDomain = "localhost:3000";
 }
 
 export const siteConfig: SiteConfig = {
@@ -39,7 +39,7 @@ export const siteConfig: SiteConfig = {
     process.env.NEXT_PUBLIC_TAGLINE?.trim() ||
     "Every Document Tool. One Place.",
   contactEmail:
-    process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "support@example.com",
+    process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "",
   privacyStatement:
     "Your files stay on your device. We do not upload your documents to our servers.",
   adsense: {

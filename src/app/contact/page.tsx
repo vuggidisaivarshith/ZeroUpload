@@ -23,12 +23,18 @@ export default function ContactPage() {
         </p>
         <p>
           <strong>Email:</strong>{" "}
-          <a
-            href={`mailto:${siteConfig.contactEmail}`}
-            className="font-semibold text-red-600 underline"
-          >
-            {siteConfig.contactEmail}
-          </a>
+          {siteConfig.contactEmail ? (
+            <a
+              href={`mailto:${siteConfig.contactEmail}`}
+              className="font-semibold text-red-600 underline"
+            >
+              {siteConfig.contactEmail}
+            </a>
+          ) : (
+            <span className="text-slate-600">
+              Configure <code>NEXT_PUBLIC_CONTACT_EMAIL</code> in your production environment.
+            </span>
+          )}
         </p>
         <p className="text-xs text-slate-500">
           Please do not attach confidential documents to support emails unless strictly necessary; if reporting a rendering bug, describe the file type and browser version instead.
