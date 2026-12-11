@@ -40,6 +40,14 @@ export function toWinAnsiSafeText(input: string): string {
     .replace(/\u2022/g, "*")
     .replace(/\u2192/g, "->")
     .replace(/\u2190/g, "<-")
+    .replace(/\u20AC/g, "EUR")
+    .replace(/\u2122/g, "(TM)")
+    .replace(/\u2264/g, "<=")
+    .replace(/\u2265/g, ">=")
+    .replace(/\u2260/g, "!=")
+    .replace(/\u2248/g, "~")
+    .replace(/[\u2713\u2714]/g, "[x]")
+    .replace(/\u2717/g, "[ ]")
     .replace(/\u00A0/g, " ")
     .replace(/[^\x09\x0A\x0D\x20-\xFF]/g, "?");
 }

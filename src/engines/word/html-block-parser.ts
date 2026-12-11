@@ -89,7 +89,7 @@ export function parseHtmlToLayoutBlocks(rawHtml: string): LayoutBlock[] {
 
     const part = seg.content;
     const blockRe =
-      /<(h[1-6]|p|li|pre|blockquote)\b[^>]*>([\s\S]*?)<\/\1>|<img\b([^>]*?)\/?>/gi;
+      /<(h[1-6]|p|ol|ul|li|pre|blockquote)\b[^>]*>([\s\S]*?)<\/\1>|<img\b([^>]*?)\/?>/gi;
     let m: RegExpExecArray | null;
     let matchedAny = false;
     while ((m = blockRe.exec(part)) !== null) {
@@ -116,15 +116,35 @@ export function parseHtmlToLayoutBlocks(rawHtml: string): LayoutBlock[] {
       const tag = m[1].toLowerCase();
       const inner = m[2];
 
-      // Also check for embedded images inside <p>
-      const imgInInner = inner.match(/<img\b[^>]*src\s*=\s*["'](data:image\/(png|jpeg|jpg);base64,([^"']+))["'][^>]*>/i);
-      if (imgInInner) {
+      if (tag === "ol" || tag === "ul") {
+        const isOrdered = tag === "ol";
+        const liRe = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
+        let liMatch: RegExpExecArray | null;
+        let idx = 1;
+        while ((liMatch = liRe.exec(inner)) !== null) {
+          const liText = stripTags(liMatch[1]);
+          if (liText) {
+            blocks.push({
+              kind: "list-item",
+              text: liText,
+              ordered: isOrdered,
+              index: idx++,
+            });
+          }
+        }
+        continue;
+      }
+
+      // Extract all embedded images inside <p> / <blockquote>
+      const imgRe =
+        /<img\b[^>]*src\s*=\s*["'](data:image\/(png|jpeg|jpg);base64,([^"']+))["'][^>]*>/gi;
+      for (const imgMatch of inner.matchAll(imgRe)) {
         const mime =
-          imgInInner[2].toLowerCase() === "png" ? "image/png" : "image/jpeg";
+          imgMatch[2].toLowerCase() === "png" ? "image/png" : "image/jpeg";
         try {
           blocks.push({
             kind: "image",
-            bytes: base64ToUint8Array(imgInInner[3]),
+            bytes: base64ToUint8Array(imgMatch[3]),
             mimeType: mime,
           });
         } catch {

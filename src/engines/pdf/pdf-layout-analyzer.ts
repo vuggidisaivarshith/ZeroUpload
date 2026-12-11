@@ -510,7 +510,6 @@ export async function analyzePdfLayout(
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 const imgObj: any = await new Promise((resolve) => {
                   const timer = window.setTimeout(() => resolve(null), 1500);
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   const store = objName.startsWith("g_") ? page.commonObjs : page.objs;
                   store.get(
                     objName,

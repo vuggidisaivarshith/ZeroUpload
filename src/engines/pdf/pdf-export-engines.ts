@@ -42,11 +42,87 @@ function escapeRtf(text: string): string {
 export const pdfToWordEngine: DocumentEngine<Record<string, unknown>> = {
   id: "pdf-to-word",
   validateInput: validateSingleOrMultiPdf,
-  async process(files, _options, ctx) {
+  async process(files, options, ctx) {
     const started = performance.now();
     const file = files[0];
     const bytes = await readFileAsUint8Array(file);
     await loadPdfDocument(bytes, file.name);
+
+    const conversionMode =
+      typeof options?.conversionMode === "string"
+        ? options.conversionMode
+        : "editable";
+
+    if (conversionMode === "visual" && typeof document !== "undefined") {
+      const pdfjs = await import("pdfjs-dist");
+      const { Document, ImageRun, Packer, PageBreak, Paragraph } =
+        await import("docx");
+      const doc = await pdfjs.getDocument({ data: bytes.slice() }).promise;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const children: any[] = [];
+
+      for (let pageNum = 1; pageNum <= doc.numPages; pageNum++) {
+        ctx.onProgress({
+          stage: "PROCESSING",
+          percent: 20 + Math.round((pageNum / doc.numPages) * 65),
+          message: `Rendering visual page ${pageNum} of ${doc.numPages}...`,
+        });
+        const page = await doc.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 2 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        const context = canvas.getContext("2d");
+        if (context) {
+          await page.render({ canvasContext: context, viewport, canvas }).promise;
+          const blob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob((b) => resolve(b), "image/png")
+          );
+          if (blob) {
+            const imgBytes = new Uint8Array(await blob.arrayBuffer());
+            const maxW = 600;
+            const scale = maxW / canvas.width;
+            if (pageNum > 1) {
+              children.push(new Paragraph({ children: [new PageBreak()] }));
+            }
+            children.push(
+              new Paragraph({
+                children: [
+                  new ImageRun({
+                    data: imgBytes,
+                    transformation: {
+                      width: maxW,
+                      height: Math.max(40, Math.round(canvas.height * scale)),
+                    },
+                    type: "png",
+                  }),
+                ],
+              })
+            );
+          }
+        }
+      }
+
+      const outDoc = new Document({ sections: [{ children }] });
+      const outBuffer = await Packer.toBlob(outDoc);
+      const outBytes = new Uint8Array(await outBuffer.arrayBuffer());
+      return {
+        files: [
+          {
+            name: withExtension(file.name, "docx"),
+            mimeType:
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            bytes: outBytes,
+            pageCount: doc.numPages,
+          },
+        ],
+        summary: `Converted ${doc.numPages} page(s) to visual Word document.`,
+        warnings: [
+          "Visual Design mode preserved exact page appearance as high-resolution embedded pages (text inside these pages is not directly editable).",
+        ],
+        durationMs: Math.round(performance.now() - started),
+      };
+    }
 
     const analysis = await analyzePdfLayout(bytes, {
       extractImages: true,

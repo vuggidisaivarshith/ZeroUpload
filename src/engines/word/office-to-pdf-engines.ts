@@ -192,6 +192,8 @@ function parseRtfToBlocks(rtf: string): LayoutBlock[] {
   let currentText = "";
   let bold = false;
   let italic = false;
+  let ucCount = 1;
+  let skipNextChars = 0;
 
   const flushParagraph = () => {
     const t = currentText.replace(/[ \t]+/g, " ").trim();
@@ -249,9 +251,13 @@ function parseRtfToBlocks(rtf: string): LayoutBlock[] {
             bold = param !== "0";
           } else if (word === "i") {
             italic = param !== "0";
+          } else if (word === "uc" && param) {
+            ucCount = Math.max(0, Number.parseInt(param, 10));
           } else if (word === "u" && param) {
-            const code = Number.parseInt(param, 10);
+            let code = Number.parseInt(param, 10);
+            if (code < 0) code += 65536;
             if (code > 0) currentText += String.fromCharCode(code);
+            skipNextChars = ucCount;
           }
           i += 1 + match[0].length;
         } else {
@@ -261,7 +267,11 @@ function parseRtfToBlocks(rtf: string): LayoutBlock[] {
     } else if (ch === "\r" || ch === "\n") {
       i++;
     } else {
-      currentText += ch;
+      if (skipNextChars > 0) {
+        skipNextChars--;
+      } else {
+        currentText += ch;
+      }
       i++;
     }
   }

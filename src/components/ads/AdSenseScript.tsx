@@ -2,9 +2,11 @@
 
 import Script from "next/script";
 import { siteConfig } from "@/config/site";
+import { useIsOnline } from "@/hooks/useBrowserStatus";
 
 export function AdSenseScript() {
-  if (!siteConfig.adsense.enabled || !siteConfig.adsense.clientId) {
+  const isOnline = useIsOnline();
+  if (!isOnline || !siteConfig.adsense.enabled || !siteConfig.adsense.clientId) {
     return null;
   }
 

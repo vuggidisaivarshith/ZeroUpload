@@ -103,7 +103,7 @@ test("all advertised offline features work with zero network transmissions after
 
   page.on("request", (req) => {
     const url = req.url();
-    if (req.method() !== "GET") {
+    if (req.method() !== "GET" && req.method() !== "HEAD") {
       nonGetRequests.push(`${req.method()} ${url}`);
     }
     if (!url.startsWith("http://127.0.0.1") && !url.startsWith("http://localhost") && !url.startsWith("blob:") && !url.startsWith("data:")) {

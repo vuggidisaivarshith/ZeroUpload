@@ -6,24 +6,42 @@ import {
   type TypesetOptions,
 } from "../pdf/pdf-typesetter";
 
-function formatExcelCellValue(val: unknown): string {
-  if (val === null || val === undefined) return "";
-  if (val instanceof Date) return val.toISOString().slice(0, 10);
+function formatExcelCellValue(val: unknown): {
+  text: string;
+  uncachedFormula?: boolean;
+} {
+  if (val === null || val === undefined) return { text: "" };
+  if (val instanceof Date) return { text: val.toISOString().slice(0, 10) };
   if (typeof val === "object") {
     const obj = val as Record<string, unknown>;
+    if ("error" in obj && typeof obj.error === "string") {
+      return { text: obj.error };
+    }
     if ("result" in obj && obj.result !== undefined) {
       return formatExcelCellValue(obj.result);
     }
+    if ("formula" in obj && typeof obj.formula === "string") {
+      return { text: `=${obj.formula}`, uncachedFormula: true };
+    }
+    if ("sharedFormula" in obj && typeof obj.sharedFormula === "string") {
+      return { text: `=${obj.sharedFormula}`, uncachedFormula: true };
+    }
     if ("text" in obj && typeof obj.text === "string") {
-      return obj.text;
+      return { text: obj.text };
+    }
+    if ("hyperlink" in obj && typeof obj.hyperlink === "string") {
+      return { text: String(obj.text ?? obj.hyperlink) };
     }
     if ("richText" in obj && Array.isArray(obj.richText)) {
-      return obj.richText
-        .map((r) => (typeof r?.text === "string" ? r.text : ""))
-        .join("");
+      return {
+        text: obj.richText
+          .map((r) => (typeof r?.text === "string" ? r.text : ""))
+          .join(""),
+      };
     }
+    return { text: "" };
   }
-  return String(val);
+  return { text: String(val) };
 }
 
 export const excelToPdfEngine: DocumentEngine<TypesetOptions> = {
@@ -45,6 +63,7 @@ export const excelToPdfEngine: DocumentEngine<TypesetOptions> = {
     let totalOrig = 0;
     let totalProc = 0;
     let totalPages = 0;
+    let hasUncachedFormulas = false;
 
     for (let fIdx = 0; fIdx < files.length; fIdx++) {
       const file = files[fIdx];
@@ -69,7 +88,9 @@ export const excelToPdfEngine: DocumentEngine<TypesetOptions> = {
           const vals: string[] = [];
           const colLimit = Math.max(1, row.cellCount);
           for (let c = 1; c <= colLimit; c++) {
-            vals.push(formatExcelCellValue(row.getCell(c).value));
+            const formatted = formatExcelCellValue(row.getCell(c).value);
+            if (formatted.uncachedFormula) hasUncachedFormulas = true;
+            vals.push(formatted.text);
           }
           maxCols = Math.max(maxCols, vals.length);
           rows.push(vals);
@@ -117,6 +138,11 @@ export const excelToPdfEngine: DocumentEngine<TypesetOptions> = {
       summary: `Converted ${files.length} Excel workbook(s) into ${totalPages} PDF page(s).`,
       warnings: [
         "Renders cell values, cached formula results, and multi-sheet tables. Live Excel charts and VBA macros are not rendered natively.",
+        ...(hasUncachedFormulas
+          ? [
+              "One or more formula cells had no cached result in the workbook and are displayed as their formula expression (=...).",
+            ]
+          : []),
       ],
       stats: {
         originalBytes: totalOrig,
@@ -182,10 +208,10 @@ export const csvToPdfEngine: DocumentEngine<TypesetOptions> = {
 
     const text = await file.text();
     const rows = parseCsvRows(text);
-    const blocks: LayoutBlock[] =
-      rows.length > 0
-        ? [{ kind: "table", title: file.name, rows }]
-        : [{ kind: "paragraph", text: "(Empty CSV file)" }];
+    if (rows.length === 0) {
+      throw new Error(`No CSV data rows found in "${sanitizeFilename(file.name)}".`);
+    }
+    const blocks: LayoutBlock[] = [{ kind: "table", title: file.name, rows }];
 
     const { bytes, pageCount } = await typesetBlocksToPdf(blocks, {
       orientation: "landscape",
