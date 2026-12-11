@@ -127,7 +127,11 @@ export function FileDropzone({
           }}
         />
 
-        <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-600 text-white shadow-sm">
+        <div
+          className={`mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-b from-red-600 to-red-700 text-white shadow-sm transition-transform duration-150 ease-out ${
+            isDragging ? "scale-105" : ""
+          }`}
+        >
           <FileUp className="h-7 w-7" aria-hidden="true" />
         </div>
 
@@ -149,7 +153,7 @@ export function FileDropzone({
           {allowMultiple ? ` • Up to ${maxFiles} files` : ""}
         </p>
 
-        <span className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-red-700">
+        <span className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-red-600 to-red-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:from-red-600 hover:to-red-800 active:scale-[0.98]">
           Choose {allowMultiple ? "Files" : "File"}
         </span>
 

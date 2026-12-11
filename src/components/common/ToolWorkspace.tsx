@@ -243,7 +243,7 @@ export function ToolWorkspace({
           type="button"
           disabled={!canStart}
           onClick={handleRun}
-          className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-6 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-red-600 to-red-700 px-6 py-3 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:from-red-600 hover:to-red-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-300"
         >
           <Play className="h-4 w-4" aria-hidden="true" />
           {isRunning ? "Processing Locally..." : `Run ${tool.shortTitle}`}
