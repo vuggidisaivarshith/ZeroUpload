@@ -21,14 +21,14 @@ export interface SiteConfig {
 }
 
 const rawSiteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://zero-upload-mocha.vercel.app";
 const normalizedSiteUrl = rawSiteUrl.replace(/\/+$/, "");
 
-let parsedDomain = "localhost:3000";
+let parsedDomain = "zero-upload-mocha.vercel.app";
 try {
   parsedDomain = new URL(normalizedSiteUrl).host;
 } catch {
-  parsedDomain = "localhost:3000";
+  parsedDomain = "zero-upload-mocha.vercel.app";
 }
 
 export const siteConfig: SiteConfig = {
@@ -39,7 +39,7 @@ export const siteConfig: SiteConfig = {
     process.env.NEXT_PUBLIC_TAGLINE?.trim() ||
     "Every Document Tool. One Place.",
   contactEmail:
-    process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "",
+    process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "saivarshith@googlegroups.com",
   privacyStatement:
     "Your files stay on your device. We do not upload your documents to our servers.",
   adsense: {
